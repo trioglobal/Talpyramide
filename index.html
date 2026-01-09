@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talpyramider</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+        }
+
+        select, button {
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        select:hover, button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-weight: bold;
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .pyramid-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 300px;
+        }
+
+        .pyramid-row {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 5px;
+        }
+
+        .cell {
+            width: 60px;
+            height: 60px;
+            margin: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .cell.given {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+        }
+
+        .cell.input-cell {
+            background: #f0f0f0;
+            border: 3px solid #667eea;
+        }
+
+        .cell.input-cell input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            outline: none;
+        }
+
+        .cell.input-cell input:focus {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .cell.correct {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%) !important;
+            border-color: #11998e !important;
+        }
+
+        .cell.correct input {
+            color: white !important;
+        }
+
+        .cell.incorrect {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%) !important;
+            border-color: #eb3349 !important;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .cell.incorrect input {
+            color: white !important;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .check-btn {
+            margin-top: 25px;
+            padding: 15px 40px;
+            font-size: 18px;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .message.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .message.error {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .message.hidden {
+            display: none;
+        }
+
+        .hint {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 10px;
+            color: #856404;
+            font-size: 14px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .stats {
+            margin-top: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        @media (max-width: 500px) {
+            .cell {
+                width: 45px;
+                height: 45px;
+                font-size: 16px;
+            }
+            
+            .cell.input-cell input {
+                font-size: 16px;
+            }
+
+            .pyramid-container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🔺 Talpyramider 🔺</h1>
+    
+    <div class="controls">
+        <div class="control-group">
+            <label>Størrelse</label>
+            <select id="size">
+                <option value="3">3 rækker</option>
+                <option value="4" selected>4 rækker</option>
+                <option value="5">5 rækker</option>
+                <option value="6">6 rækker</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>Sværhedsgrad</label>
+            <select id="difficulty">
+                <option value="easy">Let</option>
+                <option value="medium" selected>Mellem</option>
+                <option value="hard">Svær</option>
+            </select>
+        </div>
+        
+        <button onclick="generatePyramid()">Ny Pyramide</button>
+    </div>
+
+    <div class="pyramid-container">
+        <div id="pyramid"></div>
+        <button class="check-btn" onclick="checkAnswers()">Tjek Svar ✓</button>
+        <div id="message" class="message hidden"></div>
+        <div class="hint">💡 <strong>Tip:</strong> Hvert tal er summen af de to tal lige under det!</div>
+        <div id="stats" class="stats"></div>
+    </div>
+
+    <script>
+        let pyramidData = [];
+        let hiddenCells = [];
+        let correctCount = 0;
+        let totalAttempts = 0;
+
+        function generateBasePyramid(rows) {
+            // Generate bottom row with random numbers 1-9
+            const pyramid = [];
+            const bottomRow = [];
+            for (let i = 0; i < rows; i++) {
+                bottomRow.push(Math.floor(Math.random() * 9) + 1);
+            }
+            pyramid.push(bottomRow);
+
+            // Build up the pyramid
+            for (let row = rows - 2; row >= 0; row--) {
+                const newRow = [];
+                const prevRow = pyramid[pyramid.length - 1];
+                for (let i = 0; i <= row; i++) {
+                    newRow.push(prevRow[i] + prevRow[i + 1]);
+                }
+                pyramid.push(newRow);
+            }
+
+            // Reverse so top is first
+            return pyramid.reverse();
+        }
+
+        function selectHiddenCells(rows, difficulty) {
+            const hidden = [];
+            const totalCells = (rows * (rows + 1)) / 2;
+            
+            let hiddenPercentage;
+            switch(difficulty) {
+                case 'easy':
+                    hiddenPercentage = 0.25;
+                    break;
+                case 'medium':
+                    hiddenPercentage = 0.4;
+                    break;
+                case 'hard':
+                    hiddenPercentage = 0.55;
+                    break;
+            }
+
+            const numToHide = Math.max(1, Math.floor(totalCells * hiddenPercentage));
+            
+            // Create list of all cells except some in bottom row (to make it solvable)
+            const allCells = [];
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col <= row; col++) {
+                    // Always show at least half of bottom row
+                    if (row === rows - 1 && col % 2 === 0 && difficulty !== 'hard') {
+                        continue;
+                    }
+                    allCells.push([row, col]);
+                }
+            }
+
+            // Shuffle and pick
+            for (let i = allCells.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allCells[i], allCells[j]] = [allCells[j], allCells[i]];
+            }
+
+            for (let i = 0; i < Math.min(numToHide, allCells.length); i++) {
+                hidden.push(allCells[i]);
+            }
+
+            return hidden;
+        }
+
+        function isHidden(row, col) {
+            return hiddenCells.some(([r, c]) => r === row && c === col);
+        }
+
+        function generatePyramid() {
+            const rows = parseInt(document.getElementById('size').value);
+            const difficulty = document.getElementById('difficulty').value;
+            
+            pyramidData = generateBasePyramid(rows);
+            hiddenCells = selectHiddenCells(rows, difficulty);
+            
+            renderPyramid();
+            hideMessage();
+        }
+
+        function renderPyramid() {
+            const container = document.getElementById('pyramid');
+            container.innerHTML = '';
+
+            for (let row = 0; row < pyramidData.length; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'pyramid-row';
+
+                for (let col = 0; col < pyramidData[row].length; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    if (isHidden(row, col)) {
+                        cell.classList.add('input-cell');
+                        const input = document.createElement('input');
+                        input.type = 'number';
+                        input.id = `cell-${row}-${col}`;
+                        input.setAttribute('data-row', row);
+                        input.setAttribute('data-col', col);
+                        input.addEventListener('keypress', function(e) {
+                            if (e.key === 'Enter') {
+                                checkAnswers();
+                            }
+                        });
+                        cell.appendChild(input);
+                    } else {
+                        cell.classList.add('given');
+                        cell.textContent = pyramidData[row][col];
+                    }
+
+                    rowDiv.appendChild(cell);
+                }
+
+                container.appendChild(rowDiv);
+            }
+
+            // Focus first input
+            const firstInput = container.querySelector('input');
+            if (firstInput) firstInput.focus();
+        }
+
+        function checkAnswers() {
+            let allCorrect = true;
+            let filledCount = 0;
+            
+            hiddenCells.forEach(([row, col]) => {
+                const input = document.getElementById(`cell-${row}-${col}`);
+                const cell = input.parentElement;
+                const userValue = parseInt(input.value);
+                const correctValue = pyramidData[row][col];
+
+                // Remove previous classes
+                cell.classList.remove('correct', 'incorrect');
+
+                if (input.value === '') {
+                    allCorrect = false;
+                    return;
+                }
+
+                filledCount++;
+
+                if (userValue === correctValue) {
+                    cell.classList.add('correct');
+                } else {
+                    cell.classList.add('incorrect');
+                    allCorrect = false;
+                }
+            });
+
+            totalAttempts++;
+
+            if (filledCount === 0) {
+                showMessage('Udfyld venligst alle felterne! 📝', false);
+                return;
+            }
+
+            if (allCorrect && filledCount === hiddenCells.length) {
+                correctCount++;
+                showMessage('🎉 Fantastisk! Alle svar er rigtige! 🌟', true);
+                updateStats();
+            } else {
+                showMessage('Ikke helt rigtigt. Prøv igen! 💪', false);
+            }
+        }
+
+        function showMessage(text, isSuccess) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + (isSuccess ? 'success' : 'error');
+        }
+
+        function hideMessage() {
+            const msg = document.getElementById('message');
+            msg.className = 'message hidden';
+        }
+
+        function updateStats() {
+            const stats = document.getElementById('stats');
+            stats.textContent = `Løst: ${correctCount} pyramider`;
+        }
+
+        // Generate initial pyramid
+        generatePyramid();
+    </script>
+</body>
+</html>
